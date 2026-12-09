@@ -8,7 +8,8 @@
     "KeyBindingAccessor",
     "KeyboardMixin",
     "MerchantScreenMixin",
-    "MouseMixin"
+    "MouseMixin",
+    "ScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

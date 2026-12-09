@@ -19,6 +19,8 @@ public interface MerchantScreenHooks {
 
     void fasttrading$clearSellSlots();
 
+    void fasttrading$addSpeedTradeButton();
+
     enum State {
         CAN_PERFORM, CLOSED, NO_SELECTION, OUT_OF_STOCK, NOT_ENOUGH_BUY_ITEMS, NO_ROOM_FOR_SELL_ITEM
     }

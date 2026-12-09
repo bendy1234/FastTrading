@@ -1,5 +1,15 @@
 package io.bendy1234.fasttrading.mixin;
 
+import static io.bendy1234.fasttrading.util.PlayerInventoryUtil.canAcceptStack;
+import static io.bendy1234.fasttrading.util.PlayerInventoryUtil.canMakeTrade;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
 import io.bendy1234.fasttrading.config.ModConfig;
 import io.bendy1234.fasttrading.duck.MerchantScreenHooks;
 import io.bendy1234.fasttrading.gui.SpeedTradeButton;
@@ -13,20 +23,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import static io.bendy1234.fasttrading.util.PlayerInventoryUtil.canAcceptStack;
-import static io.bendy1234.fasttrading.util.PlayerInventoryUtil.canMakeTrade;
 
 @Mixin(MerchantScreen.class)
 public abstract class MerchantScreenMixin extends AbstractContainerScreen<MerchantMenu> implements MerchantScreenHooks {
     @Shadow
-    private int shopItem;
+    private int selectedOfferIndex;
     @Unique
     private Inventory playerInventory;
     @Unique
@@ -39,15 +40,15 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     }
 
     @Shadow
-    protected abstract void postButtonClick();
+    protected abstract boolean tryRepeatTrade();
 
     @Inject(method = "<init>", at = @At("RETURN"))
     public void capturePlayerInventory(MerchantMenu handler, Inventory inventory, Component title, CallbackInfo ci) {
         this.playerInventory = inventory;
     }
 
-    @Inject(method = "init", at = @At("TAIL"))
-    public void addSpeedTradeButton(CallbackInfo ci) {
+    @Override
+    public void fasttrading$addSpeedTradeButton() {
         addRenderableWidget(speedTradeButton = new SpeedTradeButton(leftPos + 247, topPos + 36, this));
     }
 
@@ -70,14 +71,14 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     @Override
     public MerchantOffer fasttrading$getCurrentTradeOffer() {
         MerchantOffers tradeOffers = menu.getOffers();
-        if (shopItem < 0 || shopItem >= tradeOffers.size())
+        if (selectedOfferIndex < 0 || selectedOfferIndex >= tradeOffers.size())
             return null;
-        return tradeOffers.get(shopItem);
+        return tradeOffers.get(selectedOfferIndex);
     }
 
     @Override
     public int fasttrading$getCurrentTradeOfferIndex() {
-        return shopItem;
+        return selectedOfferIndex;
     }
 
     @Override
@@ -96,10 +97,10 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     @Override
     public void fasttrading$autofillSellSlots() {
         switch (ModConfig.autofillBehavior) {
-            case DEFAULT -> postButtonClick();
+            case DEFAULT -> tryRepeatTrade();
             case STRICT -> {
                 fasttrading$clearSellSlots();
-                MerchantOffer recipe = menu.getOffers().get(shopItem);
+                MerchantOffer recipe = menu.getOffers().get(selectedOfferIndex);
 
                 fillSlot(0, recipe.getItemCostA().itemStack());
                 if (recipe.getItemCostB().isPresent()) {
@@ -113,7 +114,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     public void fasttrading$performTrade() {
         Slot resultSlot = menu.getSlot(2);
         if (!resultSlot.getItem().isEmpty())
-            slotClicked(resultSlot, -1, 0, ContainerInput.QUICK_MOVE);
+            slotClicked(null, resultSlot.index, 0, ContainerInput.QUICK_MOVE);
     }
 
     @Override

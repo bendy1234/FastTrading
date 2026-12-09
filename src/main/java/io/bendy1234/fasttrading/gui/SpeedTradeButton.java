@@ -1,5 +1,10 @@
 package io.bendy1234.fasttrading.gui;
 
+import static io.bendy1234.fasttrading.ModKeyBindings.keyOverrideBlock;
+
+import java.util.ArrayList;
+import java.util.Locale;
+
 import io.bendy1234.fasttrading.FastTrading;
 import io.bendy1234.fasttrading.ModKeyBindings;
 import io.bendy1234.fasttrading.SpeedTradeTimer;
@@ -9,12 +14,12 @@ import io.bendy1234.fasttrading.duck.MerchantScreenHooks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -24,11 +29,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
-
-import java.util.ArrayList;
-import java.util.Locale;
-
-import static io.bendy1234.fasttrading.ModKeyBindings.keyOverrideBlock;
 
 public class SpeedTradeButton extends AbstractButton {
 
@@ -80,7 +80,7 @@ public class SpeedTradeButton extends AbstractButton {
 
     private boolean shouldStop() {
         MerchantOffer offer = hooks.fasttrading$getCurrentTradeOffer();
-        return offerIdx != hooks.fasttrading$getCurrentTradeOfferIndex()
+        return offerIdx != hooks.fasttrading$getCurrentTradeOfferIndex() // TODO: think about using MerchantScreen.tradesChanged
             || ModConfig.priceChangeStopBehavior.shouldStop(tradeCost, offer.getCostA().getCount())
             || (ModConfig.stopOnNewOffers && offerCount != hooks.fasttrading$getTradeOfferCount());
     }
@@ -110,13 +110,14 @@ public class SpeedTradeButton extends AbstractButton {
         checkState();
     }
 
+
     @Override
-    public void extractContents(final GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
         int v = 36;
         if (checkPrimed()) {
             v = isHovered() ? 18 : 0;
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BUTTON_LOCATION, getX(), getY(), 0, v, 20, 18, 20, 54);
+        graphics.blit(GuiPipeline.TEXTURED, BUTTON_LOCATION, getX(), getY(), 0, v, 20, 18, 20, 54);
         applyTooltip();
     }
 
@@ -188,7 +189,7 @@ public class SpeedTradeButton extends AbstractButton {
             textList.add(Component.empty().getVisualOrderText());
             appendTradeDescription(hooks.fasttrading$getCurrentTradeOffer(), textList);
         }
-        var tt = Tooltip.create(null);
+        var tt = Tooltip.create(Component.empty());
         tt.cachedTooltip = textList;
         tt.splitWithLanguage = Language.getInstance();
         this.setTooltip(tt);

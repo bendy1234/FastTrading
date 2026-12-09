@@ -1,20 +1,21 @@
 package io.bendy1234.fasttrading.mixin;
 
-import io.bendy1234.fasttrading.ModKeyBindings;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import io.bendy1234.fasttrading.ModKeyBindings;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 
 @Mixin(MouseHandler.class)
 public abstract class MouseMixin {
@@ -31,7 +32,7 @@ public abstract class MouseMixin {
         // this forces our key bindings to be updated in screens
         if (minecraft.gui.screen() != null && minecraft.getWindow().handle() == window) {
             if (minecraft.gui.screen() instanceof HandledScreenAccessor handledScreen) {
-                Slot focusedSlot = handledScreen.callGetHoveredSlot(xpos, ypos);
+                SlotWidget focusedSlot = handledScreen.callGetHoveredSlot();
                 if (focusedSlot != null) {
                     // mouse is over a slot, don't update keys!
                     return;
